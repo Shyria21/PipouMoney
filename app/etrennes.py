@@ -16,6 +16,7 @@ from donnees import Donnees, Erreur
 from version import VERSION
 
 NOM = "PipouMoney"
+CREATEUR = "https://discord.com/users/199703695351480320"
 
 
 def dossier_donnees():
@@ -115,7 +116,7 @@ class Api:
     def _version(self):
         note, self._note = self._note, ""
         return {"version": VERSION, "auto": self._auto(), "installe": installation.est_installe(), "note": note,
-                "notes": maj.nouveautes(ressource("NOUVEAUTES.md")) if note == "faite" else []}
+                "notes": maj.nouveautes(ressource("NOUVEAUTES.md"))}
 
     def _chercher(self):
         try:
@@ -174,8 +175,9 @@ class Api:
             u.ShowWindow(h, 9)
         u.SetForegroundWindow(h)
 
-    _sans_etat = {"saisir", "version", "maj_auto", "maj_chercher", "maj_installer", "maj_progres"}
+    _sans_etat = {"saisir", "version", "discord", "maj_auto", "maj_chercher", "maj_installer", "maj_progres"}
     _actions = {
+        "discord": lambda s: webbrowser.open(CREATEUR) and None,
         "version": _version, "maj_auto": lambda s, valeur: s._auto(valeur), "maj_chercher": _chercher,
         "maj_installer": _installer_maj, "maj_progres": lambda s: dict(s._progres),
         "etat": lambda s: None,
