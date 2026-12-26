@@ -2,6 +2,7 @@
 import ctypes
 import json
 import os
+import re
 import sys
 import threading
 import time
@@ -16,6 +17,7 @@ from donnees import Donnees, Erreur
 from version import VERSION
 
 NOM = "PipouMoney"
+DESIGN = "neon"  # celui de base
 CREATEUR = "https://discord.com/users/199703695351480320"
 
 
@@ -104,14 +106,30 @@ class Api:
     def _reglages(self):
         return self._d.dossier / "reglages.json"
 
-    def _auto(self, valeur=None):
-        """Recherche automatique des nouvelles versions : lit le réglage, ou le change."""
-        if valeur is not None:
-            self._reglages.write_text(json.dumps({"maj_auto": bool(valeur)}), encoding="utf-8")
+    def _reglage(self, cle, defaut, valeur=None):
+        """Lit un réglage, ou le change si une valeur est donnée."""
         try:
-            return bool(json.loads(self._reglages.read_text(encoding="utf-8")).get("maj_auto", True))
-        except (OSError, ValueError, AttributeError):
-            return True
+            r = json.loads(self._reglages.read_text(encoding="utf-8"))
+            r = r if isinstance(r, dict) else {}
+        except (OSError, ValueError):
+            r = {}
+        if valeur is not None:
+            r[cle] = valeur
+            try:
+                self._reglages.write_text(json.dumps(r), encoding="utf-8")
+            except OSError:
+                raise Erreur("Le réglage n'a pas pu être enregistré.")
+        return r.get(cle, defaut)
+
+    def _auto(self, valeur=None):
+        """Recherche automatique des nouvelles versions."""
+        return bool(self._reglage("maj_auto", True, None if valeur is None else bool(valeur)))
+
+    def _design(self, valeur=None):
+        if valeur is not None and valeur not in list(designs()):
+            raise Erreur("Design inconnu.")
+        d = self._reglage("design", DESIGN, valeur)
+        return d if d in list(designs()) else DESIGN
 
     def _version(self):
         note, self._note = self._note, ""
@@ -175,9 +193,10 @@ class Api:
             u.ShowWindow(h, 9)
         u.SetForegroundWindow(h)
 
-    _sans_etat = {"saisir", "version", "discord", "maj_auto", "maj_chercher", "maj_installer", "maj_progres"}
+    _sans_etat = {"saisir", "version", "discord", "design", "maj_auto", "maj_chercher", "maj_installer", "maj_progres"}
     _actions = {
         "discord": lambda s: webbrowser.open(CREATEUR) and None,
+        "design": lambda s, valeur: s._design(valeur),
         "version": _version, "maj_auto": lambda s, valeur: s._auto(valeur), "maj_chercher": _chercher,
         "maj_installer": _installer_maj, "maj_progres": lambda s: dict(s._progres),
         "etat": lambda s: None,
@@ -201,8 +220,13 @@ def ressource(nom):
     return (f if f.exists() else ici.parent / nom).read_text(encoding="utf-8")
 
 
-def page():
-    return ressource("ui.html")
+def designs():
+    """{nom: couleur de fond}, d'après les styles de l'interface."""
+    return {n: f for n, f in re.findall(r'^\[data-design="(\w+)"\]\{.*?--bg:(.*?);', ressource("ui.html"), re.M)}
+
+
+def page(design=DESIGN):
+    return ressource("ui.html").replace(f'data-design="{DESIGN}">', f'data-design="{design}">', 1)
 
 
 class Accueil:
@@ -237,7 +261,7 @@ class Accueil:
     def ouvrir(self, cache=False):
         import webview
         self._fenetre = webview.create_window("Installer PipouMoney", html=ressource("installation.html"), js_api=self, width=480, height=580,
-                                              resizable=False, background_color="#1f2d4d", hidden=cache)
+                                              resizable=False, background_color="#090b14", hidden=cache)
         self._fenetre.events.closing += lambda: not self._occupe  # pas de fermeture en pleine copie
         webview.start(gui="edgechromium")
         return self._choix
@@ -247,15 +271,17 @@ def principal(d):
     import webview
     api = Api(d)
     api._note = "faite" if "--maj-faite" in sys.argv else "ratee" if "--maj-ratee" in sys.argv else ""
-    api._fenetre = webview.create_window(NOM, html=page(), js_api=api, width=1280, height=820,
-                                         min_size=(960, 620), background_color="#fafbfc", text_select=True)
+    design = api._design()
+    fond = designs()[design]  # couleur montrée le temps que la page s'affiche
+    api._fenetre = webview.create_window(NOM, html=page(design), js_api=api, width=1280, height=820, min_size=(960, 620),
+                                         background_color=fond if re.fullmatch("#[0-9a-f]{6}", fond) else "#ffffff", text_select=True)
 
-    def fond():
+    def en_fond():
         for nom, action in ((installation.QUITTER, api._fermer), (installation.MONTRER, api._montrer)):
             threading.Thread(target=installation.ecouter, args=(nom, action), daemon=True).start()
         installation.ranger()
 
-    webview.start(fond, gui="edgechromium")
+    webview.start(en_fond, gui="edgechromium")
 
 
 def main(args):

@@ -21,7 +21,7 @@ class H(BaseHTTPRequestHandler):
         self.wfile.write(corps.encode())
 
     def do_GET(self):
-        self.rep(page(), "text/html")
+        self.rep(page(api._design()), "text/html")
 
     def do_POST(self):
         q = json.loads(self.rfile.read(int(self.headers["Content-Length"])))

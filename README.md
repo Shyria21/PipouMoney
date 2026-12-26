@@ -1,3 +1,5 @@
+<img src="app/logo-blanc.png" width="96" alt="">
+
 # PipouMoney
 
 Suivre les étrennes de calendriers d'une tournée, d'une année sur l'autre, sans tableur compliqué.
@@ -16,6 +18,7 @@ Pour le retirer : Paramètres de Windows, Applications installées, PipouMoney. 
 - **Clients** : fiche, historique, statut (sur la tournée, radin, hors tournée), fusion des doublons.
 - **Secteurs** : renommer un secteur, déplacer plusieurs clients d'un coup.
 - **Frais et bénéfice** : calendriers, cartes, étrennes aux rouleurs.
+- **Design** : 12 designs au choix, appliqués en un clic.
 - **Imprimer / Exporter** : feuille de tournée, bilan, classeur Excel, sauvegardes.
 
 Un ancien classeur Excel peut être repris : un onglet par année (secteur, nom, montant), plus un onglet « Comparatif » facultatif.

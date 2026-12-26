@@ -1,2 +1,3 @@
-- Nouvelle fenêtre « À propos », en bas du menu : version, nouveautés et créateur
-- Un bouton pour ouvrir le profil Discord du créateur
+- 12 designs au choix dans le nouvel écran « Design » : un clic, et c'est appliqué
+- Néon devient le design de base. Pour retrouver l'ancien, choisissez « Classique »
+- Nouveau logo sur fond blanc

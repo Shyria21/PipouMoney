@@ -1,6 +1,7 @@
 """Installation et mises à jour, avec un faux GitHub sur ce PC et un dossier d'essai."""
 import hashlib
 import json
+import re
 import sys
 import tempfile
 import threading
@@ -11,7 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / "app"))
 import installation
 from donnees import Donnees
-from etrennes import Api
+from etrennes import Api, designs, page, ressource
 from maj import DEPOT, FichierAbime, MiseAJour, nouveautes
 
 
@@ -84,6 +85,21 @@ class Versions(unittest.TestCase):
     def test_faux_github_seulement_sur_ce_pc(self):
         for essai in ("http://exemple.fr", "http://127.0.0.1.exemple.fr", None):
             self.assertTrue(MiseAJour("1.0.0", self.dir, essai).api.startswith("https://api.github.com/"))
+
+    def test_designs(self):
+        api = Api(Donnees(self.dir / "d"))
+        self.assertEqual(api._design(), "neon")
+        noms = json.loads(re.search(r"^const DESIGNS=(.*);$", ressource("ui.html"), re.M)[1])
+        self.assertEqual({n[0] for n in noms}, set(designs()))
+        self.assertEqual(len(noms), 12)
+        api.appel("maj_auto", {"valeur": False})
+        self.assertEqual(api.appel("design", {"valeur": "carnet"})["info"], "carnet")
+        self.assertFalse(api._auto())  # un réglage n'efface pas l'autre
+        self.assertFalse(api.appel("design", {"valeur": "x\"><script>"})["ok"])
+        self.assertIn('<html lang="fr" data-design="carnet">', page(api._design()))
+        for abime in ("pas du json", "[]", '{"design": "disparu"}', '{"design": ["x"]}'):
+            api._reglages.write_text(abime, encoding="utf-8")
+            self.assertEqual(api._design(), "neon", abime)
 
     def test_api(self):
         api = Api(Donnees(self.dir / "d"))
