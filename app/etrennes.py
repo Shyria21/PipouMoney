@@ -1,12 +1,19 @@
 """PipouMoney : suivi des étrennes de calendriers. Point d'entrée de l'application Windows."""
 import ctypes
+import json
 import os
 import sys
+import threading
+import time
 import traceback
+import webbrowser
 from datetime import date
 from pathlib import Path
 
+import installation
+import maj
 from donnees import Donnees, Erreur
+from version import VERSION
 
 NOM = "PipouMoney"
 
@@ -14,6 +21,8 @@ NOM = "PipouMoney"
 def dossier_donnees():
     if os.environ.get("ETRENNES_DOSSIER"):
         return Path(os.environ["ETRENNES_DOSSIER"])
+    if installation.ESSAI:
+        return emplacement(Path(installation.ESSAI) / "Documents")
     tampon = ctypes.create_unicode_buffer(260)
     ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, tampon)  # Documents
     return emplacement(Path(tampon.value or Path.home() / "Documents"))
@@ -36,13 +45,17 @@ class Api:
     def __init__(self, donnees):
         self._d = donnees
         self._fenetre = None
+        self._note = ""  # résultat d'une mise à jour, à dire une fois
+        self._maj = maj.MiseAJour(VERSION, installation.dossier_maj())
+        self._progres = {"etape": "", "pct": 0, "erreur": ""}
+        self._travail = threading.Lock()
 
     def appel(self, action, args=None):
         try:
             if action not in self._actions:
                 raise Erreur("Action inconnue.")
             info = self._actions[action](self, **(args or {}))
-            return {"ok": True, "info": info, "etat": None if action == "saisir" else self._d.etat()}
+            return {"ok": True, "info": info, "etat": None if action in self._sans_etat else self._d.etat()}
         except Erreur as e:
             return {"ok": False, "erreur": str(e)}
         except Exception as e:
@@ -85,7 +98,86 @@ class Api:
             self._d.restaurer(chemin)
         return chemin
 
+    # ---------- versions
+    @property
+    def _reglages(self):
+        return self._d.dossier / "reglages.json"
+
+    def _auto(self, valeur=None):
+        """Recherche automatique des nouvelles versions : lit le réglage, ou le change."""
+        if valeur is not None:
+            self._reglages.write_text(json.dumps({"maj_auto": bool(valeur)}), encoding="utf-8")
+        try:
+            return bool(json.loads(self._reglages.read_text(encoding="utf-8")).get("maj_auto", True))
+        except (OSError, ValueError, AttributeError):
+            return True
+
+    def _version(self):
+        note, self._note = self._note, ""
+        return {"version": VERSION, "auto": self._auto(), "installe": installation.est_installe(), "note": note,
+                "notes": maj.nouveautes(ressource("NOUVEAUTES.md")) if note == "faite" else []}
+
+    def _chercher(self):
+        try:
+            v = self._maj.chercher()
+        except Exception as e:
+            print("Recherche de version :", e)
+            raise Erreur("GitHub ne répond pas. Vérifiez votre connexion Internet, puis réessayez.")
+        return v and {k: v[k] for k in ("version", "notes", "date", "mo")}
+
+    def _installer_maj(self):
+        """Sauvegarde, télécharge, vérifie, puis laisse la nouvelle version prendre la place de celle-ci."""
+        if not installation.est_installe():
+            webbrowser.open(maj.PAGE)  # sans installation, l'utilisateur range son fichier lui-même
+            return "page"
+        if not self._maj.dispo:
+            raise Erreur("Aucune mise à jour.")
+        if self._travail.acquire(blocking=False):
+            self._progres = {"etape": "sauvegarde", "pct": 0, "erreur": ""}
+            threading.Thread(target=self._mettre_a_jour, daemon=True).start()
+        return "encours"
+
+    def _mettre_a_jour(self):
+        p = self._progres
+        try:
+            self._d.sauvegarde_auto("avant-mise-a-jour")
+            p["etape"] = "telechargement"
+            fichier = self._maj.telecharger(lambda pct: p.update(pct=pct))
+            p["etape"] = "installation"
+            if not installation.lancer(fichier, "--install", "--quiet", "--ouvrir"):
+                raise RuntimeError("lancement impossible")
+            self._fermer()
+        except maj.FichierAbime:
+            p["erreur"] = "Le fichier téléchargé est abîmé."
+        except Exception as e:
+            print("Mise à jour :", e)
+            p["erreur"] = "Vérifiez votre connexion Internet et la place sur votre disque." if isinstance(e, OSError) else "Le nouveau programme n'a pas pu démarrer."
+        finally:
+            self._travail.release()
+
+    def _fermer(self):
+        """Enregistre la saisie en cours, puis ferme la fenêtre."""
+        f = self._fenetre
+        try:
+            f.evaluate_js("(async()=>{for(const g of [...enAttente])await g();window.fini=1})();0")
+            for _ in range(20):
+                if f.evaluate_js("window.fini||0"):
+                    break
+                time.sleep(0.1)
+        except Exception:
+            pass
+        f.destroy()
+
+    def _montrer(self):
+        u, h = ctypes.windll.user32, ctypes.c_void_p(self._fenetre.native.Handle.ToInt64())
+        if u.IsIconic(h):
+            u.ShowWindow(h, 9)
+        u.SetForegroundWindow(h)
+
+    _sans_etat = {"saisir", "version", "maj_auto", "maj_chercher", "maj_installer", "maj_progres"}
     _actions = {
+        "version": _version, "maj_auto": lambda s, valeur: s._auto(valeur), "maj_chercher": _chercher,
+        "maj_installer": _installer_maj, "maj_progres": lambda s: dict(s._progres),
         "etat": lambda s: None,
         "saisir": lambda s, **a: s._d.saisir(**a),
         "client": lambda s, **a: s._d.client(a),
@@ -100,24 +192,100 @@ class Api:
     }
 
 
+def ressource(nom):
+    """Fichier livré avec le logiciel (rangé à côté du code, ou à la racine du projet pour NOUVEAUTES.md)."""
+    ici = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
+    f = ici / nom
+    return (f if f.exists() else ici.parent / nom).read_text(encoding="utf-8")
+
+
 def page():
-    base = Path(getattr(sys, "_MEIPASS", Path(__file__).parent))
-    return (base / "ui.html").read_text(encoding="utf-8")
+    return ressource("ui.html")
 
 
-def main():
+class Accueil:
+    """Fenêtre du premier lancement : installer, ou mettre à jour la version installée."""
+
+    def __init__(self, installee):
+        self._fenetre, self._choix, self._occupe = None, "fermer", False
+        self._textes = {"maj": installee is not None, "de": ".".join(map(str, installee or ())), "a": VERSION}
+
+    def textes(self):
+        return self._textes
+
+    def installer(self):
+        self._occupe = True
+        try:
+            erreur = installation.installer()
+        except Exception as e:
+            traceback.print_exc()
+            erreur = f"Problème inattendu : {e}"
+        self._occupe = False
+        if not erreur:
+            self._finir("fait")
+        return erreur
+
+    def plus_tard(self):
+        self._finir("plus tard")
+
+    def _finir(self, choix):
+        self._choix = choix
+        threading.Timer(0.1, self._fenetre.destroy).start()  # laisse d'abord la page recevoir sa réponse
+
+    def ouvrir(self, cache=False):
+        import webview
+        self._fenetre = webview.create_window("Installer PipouMoney", html=ressource("installation.html"), js_api=self, width=480, height=580,
+                                              resizable=False, background_color="#1f2d4d", hidden=cache)
+        self._fenetre.events.closing += lambda: not self._occupe  # pas de fermeture en pleine copie
+        webview.start(gui="edgechromium")
+        return self._choix
+
+
+def principal(d):
     import webview
+    api = Api(d)
+    api._note = "faite" if "--maj-faite" in sys.argv else "ratee" if "--maj-ratee" in sys.argv else ""
+    api._fenetre = webview.create_window(NOM, html=page(), js_api=api, width=1280, height=820,
+                                         min_size=(960, 620), background_color="#fafbfc", text_select=True)
+
+    def fond():
+        for nom, action in ((installation.QUITTER, api._fermer), (installation.MONTRER, api._montrer)):
+            threading.Thread(target=installation.ecouter, args=(nom, action), daemon=True).start()
+        installation.ranger()
+
+    webview.start(fond, gui="edgechromium")
+
+
+def main(args):
+    silence = "--quiet" in args
+    if "--uninstall" in args:
+        return installation.desinstaller(silence)
+    if "--install" in args and silence:
+        erreur = installation.installer()
+        # Mise à jour demandée depuis le logiciel : il est rouvert, même si elle a échoué.
+        if "--ouvrir" in args:
+            installation.lancer(installation.exe_installe(), "--maj-ratee" if erreur else "--maj-faite")
+        return 1 if erreur else 0
+    if getattr(sys, "frozen", False) and not installation.est_installe() and "--portable" not in args and not os.environ.get("ETRENNES_DOSSIER"):
+        la = installation.version_installee()
+        if la is None or la < installation.numero(VERSION):
+            choix = Accueil(la).ouvrir()
+            if choix == "fermer":
+                return 0
+            if choix == "plus tard" and la is None:
+                return 0 if installation.lancer(sys.executable, "--portable") else 1
+        return 0 if installation.lancer(installation.exe_installe()) else 1
+    if not installation.premier():
+        return 0  # déjà ouvert : l'autre fenêtre passe devant
     try:
         d = Donnees(dossier_donnees())
         d.sauvegarde_auto()
     except Exception as e:
         ctypes.windll.user32.MessageBoxW(None, f"Impossible d'ouvrir les données :\n{e}", NOM, 0x10)
-        return
-    api = Api(d)
-    api._fenetre = webview.create_window(NOM, html=page(), js_api=api, width=1280, height=820,
-                                         min_size=(960, 620), background_color="#fafbfc", text_select=True)
-    webview.start(gui="edgechromium")
+        return 1
+    principal(d)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main(sys.argv[1:]))

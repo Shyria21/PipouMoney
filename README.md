@@ -2,6 +2,12 @@
 
 Suivre les étrennes de calendriers d'une tournée, d'une année sur l'autre, sans tableur compliqué.
 
+## [Télécharger PipouMoney](https://github.com/Shyria21/PipouMoney/releases/latest/download/PipouMoney.exe)
+
+Pour Windows 10 et 11 (64 bits). Ouvre le fichier téléchargé, puis clique sur « Installer » : aucun droit administrateur n'est nécessaire. Ensuite, PipouMoney te prévient quand une nouvelle version sort et l'installe en un clic, en gardant tes données.
+
+Pour le retirer : Paramètres de Windows, Applications installées, PipouMoney. Tes clients et tes montants restent dans `Documents\PipouMoney`.
+
 ## Ce qu'il fait
 
 - **Tableau de bord** : total encaissé, bénéfice, évolution par année et par secteur, clients à revoir.
@@ -16,13 +22,23 @@ Un ancien classeur Excel peut être repris : un onglet par année (secteur, nom,
 
 ## Tes données
 
-Tout reste sur ton PC, dans `Documents\PipouMoney`, avec une sauvegarde automatique par jour d'utilisation. PipouMoney n'envoie rien sur Internet.
+Tout reste sur ton PC, dans `Documents\PipouMoney`, avec une sauvegarde automatique par jour d'utilisation. PipouMoney n'envoie tes données nulle part. Il demande seulement à GitHub si une nouvelle version existe, ce qui se désactive en cliquant sur le numéro de version, en bas du menu.
+
+## Si Windows affiche un avertissement
+
+Au premier lancement, Windows peut afficher « Windows a protégé votre ordinateur ». PipouMoney n'est pas signé par un certificat, donc Windows ne connaît pas son éditeur.
+
+1. Vérifie que tu l'as bien téléchargé depuis cette page.
+2. Clique sur « Informations complémentaires », puis sur « Exécuter quand même ».
+
+Si ton antivirus signale un virus, ne force pas l'ouverture.
 
 ## Pour les développeurs
 
 Il faut Windows 10 ou 11, avec Python 3.
 
 - Fabriquer `dist\PipouMoney.exe` : `powershell -ExecutionPolicy Bypass -File fabriquer.ps1`
-- Tester : `.venv\Scripts\python.exe tests\test_donnees.py`
+- Tester : `.venv\Scripts\python.exe -m unittest discover -s tests`
+- Publier : changer `VERSION` dans `app\version.py` et la liste de `NOUVEAUTES.md`, puis envoyer sur GitHub. Le .exe y est testé, fabriqué et mis en téléchargement.
 
 PipouMoney est un projet personnel, sans lien avec La Poste.

@@ -106,6 +106,12 @@ dialog::backdrop{background:rgba(20,28,48,.45)}
 dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
 .empty{text-align:center;padding:36px;color:var(--mut)}
 #print{display:none}
+nav #maj{background:var(--acc);color:var(--side);border-radius:11px;padding:11px 13px;margin-top:10px;font-size:14px}
+nav #maj b{display:block}nav #maj:hover{filter:brightness(1.06)}
+nav #ver{color:#aeb9d4;font-size:12.5px;padding:9px 0 0;text-align:center}
+nav #ver:hover{background:none;color:#fff;text-decoration:underline}
+#dlg ul{margin:8px 0 14px;padding-left:20px}#dlg li{margin:5px 0}
+.barre{height:12px;background:#e6e9f0;border-radius:6px;overflow:hidden;margin:14px 0 8px}.barre i{display:block;height:100%;width:0;background:#2f5bd0;transition:width .15s}
 @media print{
   body{background:#fff;font-size:12px}#app,#toast,dialog{display:none!important}#print{display:block}
   #print h1{font-size:18px}#print h2{font-size:14px;margin:14px 0 4px;break-after:avoid}
@@ -125,7 +131,9 @@ dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
     <button data-s="secteurs">📍 Secteurs</button>
     <button data-s="frais">💶 Frais et bénéfice</button>
     <button data-s="outils">🖨️ Imprimer / Exporter</button>
+    <button id="maj" hidden></button>
     <div class="season"><label>Saison affichée<select id="an"></select></label><button id="nouvelle">＋ Nouvelle saison</button></div>
+    <button id="ver" title="Version et mises à jour"></button>
   </nav>
   <main id="main"><div class="empty">Chargement…</div></main>
 </div>
@@ -440,7 +448,40 @@ function bilan(){
 $$("nav button[data-s]").forEach(b=>b.onclick=async()=>{for(const g of [...enAttente])await g();va(b.dataset.s)});
 $("#an").onchange=async e=>{const a=+e.target.value;for(const g of [...enAttente])await g();AN=a;dessine()};
 $("#nouvelle").onclick=nouvelleSaison;
-async function demarre(){if(await api("etat"))va("accueil");else main.innerHTML='<div class="empty">Les données n\'ont pas pu être lues.</div>'}
+/* ---------- versions */
+let VER={},NEUVE=null;const D=$("#dlg"),pause=t=>new Promise(r=>setTimeout(r,t));
+const puces=l=>l.length?`<p class="b" style="margin-bottom:0">Ce qui change</p><ul>${l.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:"";
+function etatMaj(){$("#ver").textContent="PipouMoney "+VER.version;const b=$("#maj");b.hidden=!NEUVE;if(NEUVE)b.innerHTML=`<b>🎁 Version ${esc(NEUVE.version)} disponible</b>Voir les nouveautés`}
+function fenetre(h){D.onclose=D.oncancel=null;D.innerHTML=h;D.querySelectorAll("[data-f]").forEach(b=>b.onclick=()=>D.close());if(!D.open)D.showModal()}
+function proposer(){
+  const j=NEUVE.date?"Publiée le "+new Date(NEUVE.date+"T12:00").toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"})+" · ":"";
+  fenetre(`<h2>🎁 PipouMoney ${esc(NEUVE.version)}</h2><div class="mut">${j}${NEUVE.mo} Mo · vous avez la ${VER.version}</div>${puces(NEUVE.notes)}<p class="mut">${VER.installe?"Vos clients et vos montants ne bougent pas. Une sauvegarde est faite avant l'installation.":"PipouMoney n'est pas installé sur ce PC : la page de téléchargement va s'ouvrir."}</p><div class="acts"><button class="btn" data-f>Plus tard</button><button class="btn p" id="inst">${VER.installe?"Installer et redémarrer":"Ouvrir la page"}</button></div>`);
+  $("#inst").onclick=installerMaj;
+}
+function rate(pourquoi){fenetre(`<h2>La mise à jour n'a pas pu s'installer</h2><p>${esc(pourquoi)}</p><p>Rien n'a changé : vous gardez la version ${VER.version} et toutes vos données.</p><div class="acts"><button class="btn" data-f>Fermer</button>${NEUVE?'<button class="btn p" id="inst">Réessayer</button>':""}</div>`);if(NEUVE)$("#inst").onclick=installerMaj}
+async function installerMaj(){
+  $("#inst").disabled=true;for(const g of [...enAttente])await g();
+  const r=await api("maj_installer");if(!r)return D.close();if(r.info==="page")return D.close();
+  fenetre(`<h2>Mise à jour en cours…</h2><div class="barre"><i></i></div><div class="mut" id="etape"></div>`);D.oncancel=e=>e.preventDefault();
+  while(true){
+    const p=(await api("maj_progres"))?.info;if(!p)return;if(p.erreur)return rate(p.erreur);
+    D.querySelector(".barre i").style.width=(p.etape==="installation"?100:p.pct)+"%";
+    $("#etape").textContent={sauvegarde:"Sauvegarde de vos données…",telechargement:`Téléchargement : ${p.pct} %`,installation:"Installation : PipouMoney va se fermer, puis se rouvrir."}[p.etape];await pause(200);
+  }
+}
+function aPropos(msg){
+  fenetre(`<h2>PipouMoney ${VER.version}</h2><p id="res">${msg||(VER.auto?"Une nouvelle version est cherchée à chaque ouverture.":"La recherche automatique est coupée.")}</p><label style="display:flex;gap:9px;align-items:center"><input type="checkbox" id="au" ${VER.auto?"checked":""}> Chercher les mises à jour automatiquement</label><div class="acts"><button class="btn" data-f>Fermer</button><button class="btn p" id="ch">Chercher maintenant</button></div>`);
+  $("#au").onchange=async e=>{const r=await api("maj_auto",{valeur:e.target.checked});if(r)VER.auto=r.info;e.target.checked=VER.auto};
+  $("#ch").onclick=async()=>{$("#res").textContent="Recherche…";$("#ch").disabled=true;const r=await brut("maj_chercher").catch(()=>({erreur:"Le logiciel n'a pas répondu."}));if(r.ok){NEUVE=r.info;etatMaj()}if(!D.open||!$("#ch"))return;if(NEUVE&&r.ok)return proposer();aPropos(r.ok?"✅ Vous avez la dernière version.":"⚠️ "+esc(r.erreur))};
+}
+async function versions(){
+  const r=await api("version");if(!r)return;VER=r.info;etatMaj();$("#maj").onclick=proposer;$("#ver").onclick=()=>aPropos();
+  if(VER.note==="faite")fenetre(`<h2>✅ PipouMoney est à jour</h2><div class="mut">Version ${VER.version}</div>${puces(VER.notes)}<div class="acts"><button class="btn p" data-f>C'est parti</button></div>`);
+  if(VER.note==="ratee")rate("Le programme n'a pas pu être remplacé.");
+  // sans réseau, la recherche automatique se tait et recommence plus tard
+  while(true){await pause(3000);let ok=true;if(VER.auto){const r=await brut("maj_chercher").catch(()=>({}));ok=r.ok;if(ok&&!D.open){NEUVE=r.info;etatMaj()}}await pause(ok?12*36e5:9e5)}
+}
+async function demarre(){if(await api("etat")){va("accueil");versions()}else main.innerHTML='<div class="empty">Les données n\'ont pas pu être lues.</div>'}
 if(location.protocol.startsWith("http")&&location.hash==="#dev")demarre();else if(window.pywebview?.api?.appel)demarre();else window.addEventListener("pywebviewready",demarre);
 </script>
 </body>

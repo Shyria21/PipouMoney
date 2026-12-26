@@ -1,0 +1,3 @@
+- Première version publique
+- PipouMoney s'installe au premier lancement, avec un raccourci sur le Bureau
+- Vous êtes prévenu quand une nouvelle version sort, et elle s'installe en un clic
