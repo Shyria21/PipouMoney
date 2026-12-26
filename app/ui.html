@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>PipouMoney</title>
+<style>
+:root{--side:#1f2d4d;--side2:#2a3b63;--txt:#1d2433;--mut:#5f6779;--line:#e3e6ec;--acc:#f2b705;--acc2:#fff6d6;--up:#1a7a42;--down:#bf3128;--blue:#2f5fd0;--bd:#cfd5e0}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;font:15px/1.4 "Segoe UI",system-ui,sans-serif;color:var(--txt);background:#fafbfc}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #8fb0ff;outline-offset:1px}
+#app{display:flex;height:100vh}
+nav{width:225px;flex:none;background:var(--side);color:#cfd6e6;padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+nav .brand{color:#fff;font-weight:700;font-size:18px;padding:4px 10px 18px}
+nav button{background:none;border:0;text-align:left;padding:11px 12px;border-radius:8px}
+nav button:hover{background:var(--side2)}
+nav button.on{background:var(--acc);color:var(--side);font-weight:600}
+.season{margin-top:auto;background:var(--side2);border-radius:10px;padding:12px;font-size:13px}
+.season select{width:100%;margin:6px 0;padding:7px;border-radius:7px;border:0;background:#fff;color:var(--txt);font-weight:600}
+.season button{width:100%;background:rgba(255,255,255,.1);padding:7px 10px;font-size:13px;text-align:center}
+main{flex:1;overflow:auto;padding:24px 28px;min-width:0}
+h1{font-size:23px;margin:0 0 3px}
+h2{font-size:16px;margin:0 0 10px}
+.sub,.mut{color:var(--mut)} .sub{margin-bottom:18px}
+.row{display:flex;gap:14px;flex-wrap:wrap}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi{flex:1;min-width:158px;padding:14px 14px}
+.kpi .v{font-size:28px;font-weight:700;margin:3px 0}
+.kpi .d{font-size:13px;color:var(--mut)}
+.up{color:var(--up)}.down{color:var(--down)} .b{font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:10px;height:200px}
+.bar{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;font-size:12px;height:100%;color:var(--mut)}
+.bar i{width:100%;max-width:60px;background:#b9c8ea;border-radius:5px 5px 0 0;margin:3px 0}
+.bar.on i{background:var(--acc)} .bar b{color:var(--txt)}
+.track{height:10px;background:#eef1f6;border-radius:6px;margin:4px 0 13px;position:relative}
+.track i{position:absolute;inset:0 auto 0 0;background:var(--blue);border-radius:6px}
+.track em{position:absolute;top:-3px;bottom:-3px;width:3px;background:#1d2433}
+.btn{border:1px solid var(--bd);background:#fff;padding:8px 14px;border-radius:9px;font-weight:600}
+.btn:hover{background:#f1f4f9}
+.btn.p{background:var(--side);color:#fff;border-color:var(--side)}.btn.p:hover{background:var(--side2)}
+.btn.y{background:var(--acc);border-color:var(--acc);color:var(--side)}
+.btn.r{color:var(--down)} .btn.s{padding:4px 10px;font-size:13px}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.inp{padding:9px 12px;border:1px solid var(--bd);border-radius:9px;background:#fff}
+.tools .q{flex:1;min-width:210px}
+.seg{display:flex;flex-wrap:wrap;background:#e9edf4;border-radius:10px;padding:3px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:8px;font-size:14px}
+.seg button.on{background:#fff;font-weight:600;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.list{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.entry{display:grid;grid-template-columns:minmax(130px,1fr) 78px 115px 92px 232px;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--line)}
+.entry:last-child{border:0}
+.entry.done{background:#f1faf4}.entry.non{background:#f6f6f8}
+.entry .num small{white-space:nowrap}
+.entry .nm{font-weight:600;background:none;border:0;padding:0;text-align:left}
+.entry .nm:hover{text-decoration:underline}
+.entry small{color:var(--mut);display:block}
+.money{display:flex;align-items:center;border:1px solid var(--bd);border-radius:9px;background:#fff;padding-right:10px}
+.money:focus-within{border-color:var(--blue);box-shadow:0 0 0 2px #c9d8fb}
+.money input{border:0;outline:0;background:none;width:100%;padding:7px 8px;font-size:17px;font-weight:600;text-align:right}
+.money.bad{border-color:var(--down);box-shadow:0 0 0 2px #f5c6c2}
+.st{display:flex;gap:5px}
+.st button{border:1px solid var(--line);background:#f4f6fa;border-radius:7px;font-size:13px;padding:5px 9px}
+.st button.on{background:var(--side);color:#fff}
+.pill{display:inline-block;padding:1px 9px;border-radius:20px;font-size:12px;background:#e8ecf6;color:#33456f;white-space:nowrap}
+.pill.n{background:#dff3e6;color:var(--up)}.pill.o{background:#eee;color:#555}.pill.h{background:#fde6d3;color:#8a4207}
+.stat{border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:16px;background:#fafbfc}
+.stat.h{border-color:#f0b98a;background:#fff6ee}
+.stat .seg button.on.h{background:#b9560d;color:#fff}
+.stat p{margin:9px 0 0;font-size:14px;color:var(--mut)}
+.stat .grid2{margin-top:11px;grid-template-columns:1fr 140px}.stat .f{margin:0}
+#cfil button{padding:5px 9px;font-size:13px}
+.coche{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:10px;margin:10px 0}
+.coche label{display:flex;align-items:center;gap:10px;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.coche label:hover{background:#f4f6fa}.coche input{width:17px;height:17px}.coche span:nth-of-type(1){flex:1}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mut);font-weight:600;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid var(--line)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.scroll{overflow:auto;max-height:calc(100vh - 215px);border:1px solid var(--line);border-radius:12px;background:#fff}
+.scroll th{position:sticky;top:0;background:#fff;box-shadow:0 1px 0 var(--line)}
+.scroll tfoot td{position:sticky;bottom:0;background:#f4f6fa;font-weight:700}
+.scroll th:first-child,.scroll td:first-child{position:sticky;left:0;background:#fff}
+.scroll th:first-child{z-index:2}.scroll tfoot td:first-child{background:#f4f6fa}
+td.cur{background:var(--acc2);font-weight:600}
+.link{background:none;border:0;padding:0;font-weight:600;text-align:left}.link:hover{text-decoration:underline}
+.two{display:grid;grid-template-columns:345px 1fr;gap:16px;align-items:start}
+.clist{max-height:calc(100vh - 205px);overflow:auto;border-top:1px solid var(--line)}
+.clist button{display:flex;justify-content:space-between;gap:8px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;padding:9px 12px;text-align:left}
+.clist button:hover{background:#f4f6fa}.clist button.on{background:var(--acc2);font-weight:600}
+.f{display:block;font-size:13px;color:var(--mut);margin-bottom:11px}
+.f .inp{display:block;width:100%;margin-top:3px;font-size:15px;color:var(--txt)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.tiles .card{display:flex;flex-direction:column;gap:6px}.tiles .btn{margin-top:auto;align-self:start}
+.tiles p{margin:0 0 8px;color:var(--mut);font-size:14px}
+.warn{background:var(--acc2);border:1px solid #f1dd94;border-radius:10px;padding:10px 14px;margin-bottom:14px}
+.foot{position:sticky;bottom:-24px;background:#fafbfc;padding:12px 2px;font-size:16px}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#1d2433;color:#fff;padding:11px 20px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;max-width:80vw}
+#toast.on{opacity:1}#toast.err{background:var(--down)}
+dialog{border:0;border-radius:14px;padding:22px 24px;width:min(480px,92vw);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,28,48,.45)}
+dialog .acts{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+.empty{text-align:center;padding:36px;color:var(--mut)}
+#print{display:none}
+@media print{
+  body{background:#fff;font-size:12px}#app,#toast,dialog{display:none!important}#print{display:block}
+  #print h1{font-size:18px}#print h2{font-size:14px;margin:14px 0 4px;break-after:avoid}
+  #print table{font-size:12px}#print td,#print th{padding:4px 6px;border:1px solid #999}#print tr{break-inside:avoid}
+  #print .sec+.sec{break-before:page}@page{margin:12mm}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <nav>
+    <div class="brand"><img src="data:image/png;base64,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" alt="" width="38" height="38" style="vertical-align:middle;margin-right:9px">PipouMoney</div>
+    <button data-s="accueil">🏠 Tableau de bord</button>
+    <button data-s="saisie">✏️ Saisie de la tournée</button>
+    <button data-s="comparatif">📊 Comparatif</button>
+    <button data-s="clients">👥 Clients</button>
+    <button data-s="secteurs">📍 Secteurs</button>
+    <button data-s="frais">💶 Frais et bénéfice</button>
+    <button data-s="outils">🖨️ Imprimer / Exporter</button>
+    <div class="season"><label>Saison affichée<select id="an"></select></label><button id="nouvelle">＋ Nouvelle saison</button></div>
+  </nav>
+  <main id="main"><div class="empty">Chargement…</div></main>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="dlg"></dialog>
+<div id="print"></div>
+<script>
+"use strict";
+let E={clients:[],saisons:[]}, AN=null, ecran="accueil", ficheId=null;
+const V={secteur:"Tous",q:"",vue:"tous",cq:"",cf:"tous",cd:null,lq:"",cs:"actif",sde:"",sq:""};
+const STATUT={actif:["Sur ma tournée","","Apparaît dans la saisie, la feuille de tournée et la liste « À revoir »."],
+ ancien:["Radin","o","Toujours sur la tournée, mais ne prend plus de calendrier. N'est plus proposé dans la saisie."],
+ hors:["Hors tournée","h","N'est plus sur votre tournée. Retiré de la saisie, de la feuille de tournée et de « À revoir ». Son historique reste dans les totaux."]};
+const badge=c=>c.statut==="actif"?"":` <span class="pill ${STATUT[c.statut][1]}">${STATUT[c.statut][0].toLowerCase()}${c.motif?" · "+esc(c.motif.toLowerCase()):""}</span>`;
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], main=$("#main");
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const eur=n=>(Math.round(n*100)/100).toLocaleString("fr-FR",{minimumFractionDigits:n%1?2:0})+" €";
+const plat=s=>String(s).normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+const m=(c,a)=>c.dons[a]?.m||0, st=(c,a)=>c.dons[a]?.s||null;
+const vu=(c,a)=>{const d=c.dons[a];return !!d&&(d.m!=null||d.s==="refus")};
+const tot=(a,f=()=>true)=>E.clients.reduce((t,c)=>t+(f(c)?m(c,a):0),0);
+const frais=a=>(E.saisons.find(s=>s.annee===a)?.frais||[]).reduce((t,f)=>t+f.montant,0);
+const annees=()=>E.saisons.map(s=>s.annee);
+const prec=()=>{const p=annees().filter(a=>a<AN);return p.length?p[p.length-1]:null};
+const secteurs=()=>[...new Set(E.clients.map(c=>c.secteur))].sort((a,b)=>(a==="Autre")-(b==="Autre")||a.localeCompare(b,"fr"));
+const nouveau=c=>m(c,AN)>0&&!annees().some(a=>a<AN&&m(c,a)>0);
+const cherche=(c,q)=>!q||plat(c.nom+" "+c.adresse+" "+c.secteur+" "+c.note).includes(plat(q));
+const evol=(a,b)=>b>a?`<span class="up b">↑ +${eur(b-a)}</span>`:b<a?`<span class="down b">↓ −${eur(a-b)}</span>`:`<span class="mut b">=</span>`;
+
+let tt;function toast(t,err){const e=$("#toast");e.textContent=t;e.className="on"+(err?" err":"");clearTimeout(tt);tt=setTimeout(()=>e.className="",err?6000:2500)}
+async function brut(action,args){
+  if(window.pywebview)return pywebview.api.appel(action,args||{});
+  return (await fetch("/api",{method:"POST",body:JSON.stringify({action,args:args||{}})})).json();
+}
+async function api(action,args){
+  let r;try{r=await brut(action,args)}catch(e){r={ok:false,erreur:"Le logiciel n'a pas répondu : "+e}}
+  if(!r.ok){toast(r.erreur,true);return null}
+  if(r.etat){E=r.etat;if(!annees().includes(AN))AN=annees().at(-1)??null;majSaisons()}
+  return r;
+}
+function majSaisons(){$("#an").innerHTML=annees().slice().reverse().map(a=>`<option value="${a}" ${a===AN?"selected":""}>Étrennes ${a}</option>`).join("")}
+
+/* boîte de dialogue : rend un objet des champs, ou null */
+function dialogue(html,ok="Valider",cls="p"){
+  return new Promise(res=>{
+    const d=$("#dlg");
+    d.innerHTML=`<form method="dialog">${html}<div class="acts"><button type="button" class="btn" id="non">Annuler</button><button class="btn ${cls}" value="ok">${ok}</button></div></form>`;
+    d.returnValue="";d.querySelector("#non").onclick=()=>d.close("");
+    d.onclose=()=>res(d.returnValue==="ok"?Object.fromEntries(new FormData(d.querySelector("form"))):null);
+    d.showModal();
+  });
+}
+const NOUV="__nouveau";
+const listeSecteurs=v=>`${v?"":'<option value="">Choisir…</option>'}${secteurs().map(s=>`<option ${s===v?"selected":""}>${esc(s)}</option>`).join("")}<option value="${NOUV}">＋ Nouveau secteur…</option>`;
+const champSecteur=(v,titre="Secteur")=>`<label class="f">${titre}<select class="inp" name="secteur" required>${listeSecteurs(v)}</select><input class="inp" name="nouveau" hidden disabled aria-label="Nom du nouveau secteur" placeholder="Nom du nouveau secteur"></label>`;
+document.addEventListener("change",e=>{if(e.target.name!=="secteur")return;const i=e.target.parentNode.querySelector("[name=nouveau]"),n=e.target.value===NOUV;i.hidden=i.disabled=!n;i.required=n;if(n)i.focus()});
+const lire=r=>{const {nouveau,...x}=r;if(x.secteur===NOUV)x.secteur=(nouveau||"").trim();return x};
+
+function va(s){ecran=s;$$("nav button[data-s]").forEach(b=>b.classList.toggle("on",b.dataset.s===s));dessine();main.scrollTop=0}
+function dessine(){
+  if(!E.saisons.length)return bienvenue();
+  ({accueil,saisie,comparatif,clients,secteurs:ecranSecteurs,frais:ecranFrais,outils})[ecran]();
+}
+function bienvenue(){
+  main.innerHTML=`<h1>Bienvenue 👋</h1><div class="sub">Pour commencer, reprenez votre ancien fichier Excel ou partez de zéro.</div>
+  <div class="tiles"><div class="card"><h2>📥 Reprendre mon fichier Excel</h2><p>Toutes les années, les clients et les frais sont récupérés.</p><button class="btn y" id="bi">Choisir le fichier…</button></div>
+  <div class="card"><h2>🆕 Partir de zéro</h2><p>Créer une première saison vide.</p><button class="btn" id="bz">Commencer</button></div></div>`;
+  $("#bi").onclick=importer;$("#bz").onclick=nouvelleSaison;
+}
+
+/* ---------- tableau de bord */
+function accueil(){
+  const p=prec(),t=tot(AN),tp=p?tot(p):0,f=frais(AN);
+  const donne=E.clients.filter(c=>m(c,AN)>0),dp=p?E.clients.filter(c=>m(c,p)>0):[];
+  const moy=donne.length?t/donne.length:0,moyp=dp.length?tp/dp.length:0;
+  const avoir=dp.filter(c=>c.actif&&!vu(c,AN)).sort((a,b)=>m(b,p)-m(a,p)||a.nom.localeCompare(b.nom,"fr"));
+  const max=Math.max(1,...annees().map(a=>tot(a)));
+  const ss=secteurs().map(s=>[s,tot(AN,c=>c.secteur===s),p?tot(p,c=>c.secteur===s):0]).filter(x=>x[1]||x[2]);
+  const ms=Math.max(1,...ss.flatMap(x=>[x[1],x[2]]));
+  main.innerHTML=`<h1>Étrennes ${AN}</h1><div class="sub">Vue d'ensemble de la saison</div>
+  <div class="row">
+   <div class="card kpi"><div class="mut">Total encaissé</div><div class="v">${eur(t)}</div><div class="d">${p?`${evol(tp,t)} · ${p} : ${eur(tp)}`:"Première saison"}</div></div>
+   <div class="card kpi"><div class="mut">Bénéfice net</div><div class="v">${eur(t-f)}</div><div class="d">après ${eur(f)} de frais</div></div>
+   <div class="card kpi"><div class="mut">Clients ayant donné</div><div class="v">${donne.length}</div><div class="d">${p?`${dp.length} en ${p} · `:""}${donne.filter(nouveau).length} nouveaux</div></div>
+   <div class="card kpi"><div class="mut">Moyenne par client</div><div class="v">${eur(moy)}</div><div class="d">${p?`${p} : ${eur(moyp)}`:"&nbsp;"}</div></div>
+  </div>
+  <div class="row" style="margin-top:14px">
+   <div class="card" style="flex:2;min-width:400px"><h2>Total par année</h2><div class="bars">${annees().map(a=>`<div class="bar ${a===AN?"on":""}" title="${a} : ${eur(tot(a))}"><b>${Math.round(tot(a)).toLocaleString("fr-FR")}</b><i style="height:${tot(a)/max*145}px"></i>${a}</div>`).join("")}</div></div>
+   <div class="card" style="flex:1;min-width:260px"><h2>Par secteur ${p?`<small class="mut" style="font-weight:400">(trait noir = ${p})</small>`:""}</h2>${ss.map(x=>`<div style="display:flex;justify-content:space-between"><span>${esc(x[0])}</span><b>${eur(x[1])}</b></div><div class="track"><i style="width:${x[1]/ms*100}%"></i>${p?`<em style="left:calc(${x[2]/ms*100}% - 3px)" title="${p} : ${eur(x[2])}"></em>`:""}</div>`).join("")||'<div class="mut">Rien pour le moment.</div>'}</div>
+  </div>
+  ${p?`<div class="card" style="margin-top:14px"><h2>⚠️ À revoir : ${avoir.length} client${avoir.length>1?"s":""} ${avoir.length>1?"ont":"a"} donné en ${p}, mais pas encore en ${AN} <small class="mut">(${eur(avoir.reduce((x,c)=>x+m(c,p),0))} en ${p})</small></h2>
+   ${avoir.length?`<table><tr><th>Client</th><th>Secteur</th><th>État</th><th class="num">${p}</th><th></th></tr>${avoir.map(c=>`<tr><td class="b">${esc(c.nom)}</td><td><span class="pill">${esc(c.secteur)}</span></td><td class="mut">${{absent:"Absent",repasser:"À repasser"}[st(c,AN)]||""}</td><td class="num">${eur(m(c,p))}</td><td class="num"><button class="btn s" data-go="${c.id}">Saisir</button></td></tr>`).join("")}</table>`:'<div class="mut">Tout le monde a été vu 🎉</div>'}</div>`:""}`;
+  $$("[data-go]").forEach(b=>b.onclick=()=>{const c=E.clients.find(c=>c.id==b.dataset.go);V.secteur="Tous";V.vue="tous";V.q=c.nom;va("saisie");main.querySelector(`[data-id="${c.id}"] input`)?.focus()});
+}
+
+/* ---------- saisie */
+function saisie(){
+  const secs=["Tous",...secteurs().filter(s=>E.clients.some(c=>c.secteur===s&&(c.actif||c.dons[AN])))];if(!secs.includes(V.secteur))V.secteur="Tous";
+  main.innerHTML=`<h1>Saisie de la tournée — ${AN}</h1><div class="sub">Tapez le montant puis <b>Entrée</b> pour passer au suivant. Tout est enregistré automatiquement.</div>
+  <div class="tools"><div class="seg" id="secs1">${secs.map(s=>`<button data-v="${esc(s)}" class="${s===V.secteur?"on":""}">${esc(s)}</button>`).join("")}</div>
+  <div class="seg" id="vues">${[["tous","Tous"],["avoir","À voir"],["fait","Déjà vus"]].map(([v,l])=>`<button data-v="${v}" class="${v===V.vue?"on":""}">${l}</button>`).join("")}</div>
+  <input class="inp q" id="q" type="search" placeholder="🔍 Rechercher un nom, un numéro…" value="${esc(V.q)}"><button class="btn y" id="nc">＋ Nouveau client</button></div>
+  <div id="liste"></div><div class="foot" id="foot"></div>`;
+  $$("#secs1 button").forEach(b=>b.onclick=()=>{V.secteur=b.dataset.v;saisie()});
+  $$("#vues button").forEach(b=>b.onclick=()=>{V.vue=b.dataset.v;saisie()});
+  $("#q").oninput=e=>{V.q=e.target.value;lignes()};
+  $("#nc").onclick=()=>nouveauClient(V.secteur==="Tous"?"":V.secteur,V.q);
+  lignes();
+}
+function lignes(){
+  const p=prec();
+  const l=E.clients.filter(c=>(V.secteur==="Tous"||c.secteur===V.secteur)&&cherche(c,V.q)&&(c.actif||c.dons[AN]||V.q)&&(V.vue==="tous"||(V.vue==="fait")===vu(c,AN)));
+  $("#liste").innerHTML=l.length?`<div class="list">${l.map(c=>ligne(c,p)).join("")}</div>`:`<div class="card empty">Aucun client ici.${V.q?" Vous pouvez l'ajouter avec « Nouveau client ».":""}</div>`;
+  $$("#liste .entry").forEach(brancheLigne);pied();
+}
+const dernier=c=>{const a=annees().filter(a=>a<AN&&m(c,a)>0).at(-1);return a?`${eur(m(c,a))}<small>en ${a}</small>`:`<small>jamais</small>`};
+const comp=c=>{const p=prec(),d=c.dons[AN];if(!d||d.m==null)return"";if(nouveau(c))return'<span class="pill n">nouveau</span>';return p?evol(m(c,p),d.m):""};
+function ligne(c){
+  const d=c.dons[AN]||{};
+  return `<div class="entry ${d.m>0?"done":vu(c,AN)?"non":""}" data-id="${c.id}"><div><button class="nm" title="Ouvrir la fiche">${esc(c.nom)}</button><small>${esc([c.secteur,c.adresse,c.note].filter(Boolean).join(" · "))}${badge(c)}</small></div>
+  <div class="num">${dernier(c)}</div><div class="money"><input inputmode="decimal" autocomplete="off" aria-label="Montant ${esc(c.nom)}" value="${d.m!=null?String(d.m).replace(".",","):""}"><span class="mut">€</span></div>
+  <div class="ev">${comp(c)}</div><div class="st">${[["absent","Absent"],["repasser","À repasser"],["refus","Refus"]].map(([v,t])=>`<button data-st="${v}" class="${d.s===v?"on":""}">${t}</button>`).join("")}</div></div>`;
+}
+const enAttente=new Set();
+function brancheLigne(el){
+  const c=E.clients.find(c=>c.id==el.dataset.id),i=el.querySelector("input"),an=AN;let t=null,vu0=i.value;
+  const maj=()=>{const d=c.dons[an]||{};el.className="entry "+(d.m>0?"done":vu(c,an)?"non":"");el.querySelector(".ev").innerHTML=comp(c);el.querySelectorAll("[data-st]").forEach(b=>b.classList.toggle("on",b.dataset.st===d.s));pied()};
+  const garde=async()=>{
+    clearTimeout(t);t=null;enAttente.delete(garde);if(i.value===vu0)return;
+    const brute=i.value.trim().replace(/[\s€]/g,"").replace(",","."),mauvais=brute!==""&&!/^\d+(\.\d{0,2})?$/.test(brute);
+    i.parentNode.classList.toggle("bad",mauvais);if(mauvais){toast("Montant incorrect : "+i.value,true);return}
+    vu0=i.value;const v=brute===""?null:+brute;
+    const r=await api("saisir",{client_id:c.id,annee:an,montant:v,statut:null});
+    if(!r){vu0=null;return}
+    if(v==null)delete c.dons[an];else c.dons[an]={m:v,s:null,l:c.dons[an]?.l||c.nom};maj();
+  };
+  i.oninput=()=>{clearTimeout(t);t=setTimeout(garde,700);enAttente.add(garde)};
+  i.onblur=garde;i.onfocus=()=>i.select();
+  i.onkeydown=e=>{const l=$$("#liste input"),k=l.indexOf(i);
+    if(e.key==="Enter"||e.key==="ArrowDown"){e.preventDefault();(l[k+1]||i).focus();if(!l[k+1])garde()}
+    if(e.key==="ArrowUp"){e.preventDefault();l[k-1]?.focus()}};
+  el.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
+    await garde();
+    const s=st(c,an)===b.dataset.st?null:b.dataset.st;
+    if(s&&m(c,an)>0&&!await dialogue(`<h2>Effacer le montant ?</h2>${esc(c.nom)} a ${eur(m(c,an))} enregistrés en ${an}. Ils seront remplacés par « ${b.textContent} ».`,"Remplacer"))return;
+    if(await api("saisir",{client_id:c.id,annee:an,montant:null,statut:s})){if(s)c.dons[an]={m:null,s,l:c.nom};else delete c.dons[an];i.value=vu0="";maj()}});
+  el.querySelector(".nm").onclick=()=>{ficheId=c.id;V.lq="";va("clients")};
+}
+function pied(){const f=$("#foot");if(!f)return;const p=prec(),ok=c=>V.secteur==="Tous"||c.secteur===V.secteur;
+  f.innerHTML=`${V.secteur==="Tous"?"Tous secteurs":esc(V.secteur)} : <b>${eur(tot(AN,ok))}</b> encaissés, ${E.clients.filter(c=>ok(c)&&m(c,AN)>0).length} clients${p?` <span class="mut">· ${p} : ${eur(tot(p,ok))}</span>`:""}`}
+async function nouveauClient(sect="",nom=""){
+  const r0=await dialogue(`<h2>Nouveau client</h2><label class="f">Nom<input class="inp" name="nom" required autofocus value="${esc(nom)}"></label>${champSecteur(sect)}<label class="f">Adresse / repère<input class="inp" name="adresse" placeholder="ex : n° 12, maison bleue"></label><label class="f">Montant ${AN} (facultatif)<input class="inp" name="montant" inputmode="decimal"></label>`,"Ajouter","y");
+  if(!r0)return;const r=lire(r0);
+  const double=E.clients.find(c=>plat(c.nom)===plat(r.nom.trim())&&plat(c.secteur)===plat(r.secteur.trim()));
+  if(double&&!await dialogue(`<h2>Ce client existe déjà</h2>« ${esc(double.nom)} » est déjà dans ${esc(double.secteur)}${double.actif?"":` (${STATUT[double.statut][0].toLowerCase()})`}. En créer un deuxième ?`,"Créer quand même"))return;
+  const x=await api("client",{nom:r.nom,secteur:r.secteur,adresse:r.adresse});if(!x)return;
+  if(r.montant.trim()){if(await api("saisir",{client_id:x.info,annee:AN,montant:r.montant,statut:null}))await api("etat")}
+  toast("Client ajouté");V.q="";if(ecran==="clients")ficheId=x.info;dessine();
+}
+
+/* ---------- comparatif */
+function comparatif(){
+  const as=annees();if(!as.includes(V.cd))V.cd=as[0];
+  main.innerHTML=`<h1>Comparatif</h1><div class="sub">Un client = une ligne. L'évolution compare ${AN} à ${prec()??"…"}.</div>
+  <div class="tools"><input class="inp q" id="cq" type="search" placeholder="🔍 Rechercher un client…" value="${esc(V.cq)}">
+  <div class="seg" id="cf">${[["tous","Tous"],["hausse","En hausse ↑"],["baisse","En baisse ↓"],["nouveaux","Nouveaux"],["perdus","N'ont pas redonné"]].map(([v,l])=>`<button data-v="${v}" class="${v===V.cf?"on":""}">${l}</button>`).join("")}</div>
+  <label>Depuis <select class="inp" id="cd">${as.map(a=>`<option ${a===V.cd?"selected":""}>${a}</option>`).join("")}</select></label></div><div id="ct"></div>`;
+  $("#cq").oninput=e=>{V.cq=e.target.value;tableau()};
+  $$("#cf button").forEach(b=>b.onclick=()=>{V.cf=b.dataset.v;comparatif()});
+  $("#cd").onchange=e=>{V.cd=+e.target.value;tableau()};tableau();
+}
+function tableau(){
+  const p=prec(),as=annees().filter(a=>a>=V.cd);
+  const F={tous:()=>true,hausse:c=>p&&m(c,p)>0&&m(c,AN)>m(c,p),baisse:c=>p&&m(c,AN)>0&&m(c,AN)<m(c,p),nouveaux:nouveau,perdus:c=>p&&m(c,p)>0&&!m(c,AN)};
+  const l=E.clients.filter(c=>cherche(c,V.cq)&&F[V.cf](c)&&(V.cf!=="tous"||V.cq||as.some(a=>c.dons[a])));
+  const ev=c=>nouveau(c)?'<span class="pill n">nouveau</span>':!p||(!m(c,p)&&!m(c,AN))?"":m(c,p)&&!m(c,AN)&&!vu(c,AN)?`<span class="mut">${c.actif?"pas encore":"—"}</span>`:evol(m(c,p),m(c,AN));
+  $("#ct").innerHTML=`<div class="scroll"><table><thead><tr><th>Client (${l.length})</th><th>Secteur</th>${as.map(a=>`<th class="num">${a}</th>`).join("")}<th class="num">Évolution</th></tr></thead><tbody>
+  ${l.map(c=>`<tr><td><button class="link" data-id="${c.id}">${esc(c.nom)}</button>${badge(c)}</td><td><span class="pill">${esc(c.secteur)}</span></td>${as.map(a=>{const d=c.dons[a];return`<td class="num ${a===AN?"cur":""}" ${d?.l&&d.l!==c.nom?`title="Inscrit : ${esc(d.l)}"`:""}>${d?.m!=null?eur(d.m):d?.s?`<small>${{absent:"absent",refus:"refus",repasser:"à repasser"}[d.s]}</small>`:'<span class="mut">·</span>'}</td>`}).join("")}<td class="num">${ev(c)}</td></tr>`).join("")}</tbody>
+  <tfoot><tr><td>Total</td><td></td>${as.map(a=>`<td class="num">${eur(l.reduce((t,c)=>t+m(c,a),0))}</td>`).join("")}<td class="num">${p?evol(l.reduce((t,c)=>t+m(c,p),0),l.reduce((t,c)=>t+m(c,AN),0)):""}</td></tr></tfoot></table></div>`;
+  $$("#ct .link").forEach(b=>b.onclick=()=>{ficheId=+b.dataset.id;V.lq="";va("clients")});
+}
+
+/* ---------- clients */
+function clients(){
+  const nb=k=>E.clients.filter(c=>c.statut===k).length,choisi=E.clients.find(c=>c.id===ficheId);
+  if(choisi&&!V.lq)V.cs=choisi.statut;
+  main.innerHTML=`<h1>Clients</h1><div class="sub">${nb("actif")} sur ma tournée, ${nb("ancien")} radin${nb("ancien")>1?"s":""}, ${nb("hors")} hors tournée</div>
+  <div class="two"><div class="card" style="padding:0;overflow:hidden"><div style="padding:10px"><div class="tools" style="margin:0 0 8px"><input class="inp q" id="lq" type="search" style="min-width:0" placeholder="🔍 Rechercher partout…" value="${esc(V.lq)}"><button class="btn y" id="nc" title="Nouveau client">＋</button></div><div class="seg" id="cfil">${[["actif","Tournée"],["ancien","Radins"],["hors","Hors tournée"]].map(([v,l])=>`<button data-v="${v}" class="${v===V.cs?"on":""}">${l} (${nb(v)})</button>`).join("")}</div></div><div class="clist" id="cl"></div></div><div class="card" id="fiche"></div></div>`;
+  $("#lq").oninput=e=>{V.lq=e.target.value;listeClients()};$$("#cfil button").forEach(b=>b.onclick=()=>{V.cs=b.dataset.v;V.lq="";ficheId=null;clients()});
+  $("#nc").onclick=()=>nouveauClient();listeClients();fiche();$("#cl .on")?.scrollIntoView({block:"center"});
+}
+function listeClients(){
+  const l=E.clients.filter(c=>cherche(c,V.lq)&&(V.lq||c.statut===V.cs));
+  $("#cl").innerHTML=l.map(c=>`<button data-id="${c.id}" class="${c.id===ficheId?"on":""}"><span>${esc(c.nom)}</span><span class="pill ${STATUT[c.statut][1]}">${{actif:esc(c.secteur),ancien:"radin",hors:"hors tournée"}[c.statut]}</span></button>`).join("")||'<div class="empty">Aucun client</div>';
+  $$("#cl button").forEach(b=>b.onclick=()=>{ficheId=+b.dataset.id;$$("#cl button").forEach(x=>x.classList.toggle("on",x===b));fiche()});
+}
+function fiche(){
+  const c=E.clients.find(c=>c.id===ficheId),f=$("#fiche");
+  if(!c){f.innerHTML='<div class="empty">← Choisissez un client dans la liste</div>';return}
+  const as=annees(),t=as.reduce((x,a)=>x+m(c,a),0),n=as.filter(a=>m(c,a)>0).length,mx=Math.max(1,...as.map(a=>m(c,a)));
+  f.innerHTML=`<h1>${esc(c.nom)}${badge(c)}</h1><div class="sub">${n?`A donné ${n} fois · ${eur(t)} au total · ${eur(t/n)} en moyenne`:"N'a encore jamais donné"}</div>
+  <div class="stat ${c.statut==="hors"?"h":""}"><div class="tools" style="margin:0"><b>Statut</b><div class="seg" id="sst">${Object.entries(STATUT).map(([k,v])=>`<button type="button" data-v="${k}" class="${k===c.statut?"on "+v[1]:""}">${v[0]}</button>`).join("")}</div></div>
+  ${c.statut==="hors"?`<div class="grid2"><label class="f">Raison (facultatif)<select class="inp" id="mot"><option value="">Non précisée</option>${["Déménagé","Changement de tournée","Maison vide","Décédé","Autre"].map(x=>`<option ${x===c.motif?"selected":""}>${x}</option>`).join("")}</select></label><label class="f">Depuis<select class="inp" id="dep">${as.slice().reverse().map(a=>`<option ${a===c.depuis?"selected":""}>${a}</option>`).join("")}</select></label></div>`:""}
+  <p>${STATUT[c.statut][2]}</p></div>
+  <form id="ff"><div class="grid2"><label class="f">Nom<input class="inp" name="nom" required value="${esc(c.nom)}"></label>${champSecteur(c.secteur)}
+  <label class="f">Adresse / repère<input class="inp" name="adresse" value="${esc(c.adresse)}" placeholder="ex : n° 12, maison bleue"></label><label class="f">Note<input class="inp" name="note" value="${esc(c.note)}" placeholder="ex : passer après 17 h, chien"></label></div>
+  <button class="btn p">Enregistrer</button></form>
+  <h2 style="margin-top:22px">Historique</h2><div class="bars" style="height:120px">${as.map(a=>`<div class="bar ${a===AN?"on":""}"><b>${m(c,a)?Math.round(m(c,a)*100)/100:""}</b><i style="height:${m(c,a)/mx*70}px"></i>${a}</div>`).join("")}</div>
+  <table style="margin-top:12px"><tr><th>Année</th><th>Montant</th><th>Nom inscrit cette année-là</th></tr>${as.slice().reverse().map(a=>{const d=c.dons[a]||{};return`<tr><td class="b">${a}</td><td style="width:140px"><div class="money"><input data-a="${a}" inputmode="decimal" aria-label="Montant ${a}" style="padding:4px 8px;font-size:15px" value="${d.m!=null?String(d.m).replace(".",","):""}"><span class="mut">€</span></div></td><td class="mut">${esc(d.l||"")}${d.s?` (${{absent:"absent",refus:"refus",repasser:"à repasser"}[d.s]})`:""}</td></tr>`}).join("")}</table>
+  <div class="row" style="margin-top:18px"><button class="btn" id="fus">Fusionner avec un doublon…</button><button class="btn r" id="sup">Supprimer…</button></div>`;
+  // ce qui est tapé dans la fiche est enregistré avec tout changement de statut
+  const garde=async(plus,texte)=>{const ff=$("#ff");if(!ff.reportValidity())return;if(await api("client",{...lire(Object.fromEntries(new FormData(ff))),...plus,id:c.id})){toast(texte);clients()}};
+  $("#ff").onsubmit=e=>{e.preventDefault();garde({},"Fiche enregistrée")};
+  $$("#fiche [data-a]").forEach(i=>i.onchange=async()=>{const r=await api("saisir",{client_id:c.id,annee:+i.dataset.a,montant:i.value,statut:null});if(r){await api("etat");toast("Montant enregistré");fiche()}else i.parentNode.classList.add("bad")});
+  $$("#sst button").forEach(b=>b.onclick=()=>{const s=b.dataset.v;if(s===c.statut)return;if(V.lq)V.cs=s;garde({statut:s,motif:"",depuis:s==="hors"?AN:null},c.nom+" : "+STATUT[s][0].toLowerCase())});
+  if($("#mot")){$("#mot").onchange=e=>garde({motif:e.target.value},"Raison enregistrée");$("#dep").onchange=e=>garde({depuis:+e.target.value},"Année enregistrée")}
+  $("#sup").onclick=async()=>{if(await dialogue(`<h2>Supprimer ${esc(c.nom)} ?</h2>Son historique (${eur(t)}) sera retiré des totaux de toutes les années. S'il a quitté la tournée, utilisez plutôt le statut « Hors tournée ».`,"Supprimer","r")&&await api("supprimer_client",{id:c.id})){ficheId=null;toast("Client supprimé");clients()}};
+  $("#fus").onclick=async()=>{
+    const o=E.clients.filter(x=>x.id!==c.id),fam=plat(c.nom).split(" ")[0];o.sort((a,b)=>plat(b.nom).startsWith(fam)-plat(a.nom).startsWith(fam));
+    const r=await dialogue(`<h2>Fusionner un doublon dans ${esc(c.nom)}</h2><p class="mut">L'historique du doublon est ajouté à cette fiche, puis le doublon disparaît. Si les deux ont donné la même année, les montants s'additionnent.</p><label class="f">Doublon à absorber<select class="inp" name="x">${o.map(x=>`<option value="${x.id}">${esc(x.nom)} — ${esc(x.secteur)} (${annees().filter(a=>m(x,a)>0).join(", ")||"aucun don"})</option>`).join("")}</select></label>`,"Fusionner");
+    if(r&&await api("fusionner",{garder:c.id,absorber:+r.x})){toast("Fiches fusionnées");clients()}};
+}
+
+/* ---------- secteurs */
+const coches=new Set();
+function ecranSecteurs(){
+  coches.clear();const ss=secteurs();if(V.sde&&!ss.includes(V.sde))V.sde="";
+  main.innerHTML=`<h1>Secteurs</h1><div class="sub">Un changement de secteur vaut pour toutes les années : seule la répartition par secteur bouge, jamais les totaux.</div>
+  <div class="row" style="align-items:start"><div class="card" style="flex:1;min-width:360px"><h2>Mes secteurs</h2><table><tr><th>Secteur</th><th class="num">Sur ma tournée</th><th class="num">Tous</th><th></th></tr>${ss.map((s,i)=>`<tr><td class="b">${esc(s)}</td><td class="num">${E.clients.filter(c=>c.secteur===s&&c.actif).length}</td><td class="num">${E.clients.filter(c=>c.secteur===s).length}</td><td class="num"><button class="btn s" data-r="${i}">Renommer</button></td></tr>`).join("")}</table>
+  <p class="mut">Un secteur existe tant qu'il contient au moins un client. Pour en créer un, choisissez « ＋ Nouveau secteur… » dans la fiche d'un client ou ci-contre.</p></div>
+  <form class="card" id="dep2" style="flex:1.3;min-width:380px"><h2>Déplacer plusieurs clients</h2><div class="tools" style="margin:0"><select class="inp" id="sde" aria-label="Secteur de départ"><option value="">Tous les secteurs</option>${ss.map(s=>`<option ${s===V.sde?"selected":""}>${esc(s)}</option>`).join("")}</select><input class="inp q" id="sq" type="search" placeholder="🔍 Rechercher…" value="${esc(V.sq)}"></div>
+  <div class="coche" id="lc"></div><div class="tools"><button type="button" class="btn s" id="tout">Tout cocher</button><button type="button" class="btn s" id="rien">Tout décocher</button><span class="mut" id="nbc"></span></div>
+  ${champSecteur("","Vers le secteur")}<button class="btn p" id="go">Déplacer</button></form></div>`;
+  $("#sde").onchange=e=>{V.sde=e.target.value;coches.clear();listeCoches()};
+  $("#sq").oninput=e=>{V.sq=e.target.value;listeCoches()};
+  $("#sq").onkeydown=e=>{if(e.key==="Enter")e.preventDefault()};
+  $("#tout").onclick=()=>{visibles().forEach(c=>coches.add(c.id));listeCoches()};$("#rien").onclick=()=>{coches.clear();listeCoches()};
+  $$("[data-r]").forEach(b=>b.onclick=async()=>{
+    const s=ss[b.dataset.r],r=await dialogue(`<h2>Renommer ${esc(s)}</h2><label class="f">Nouveau nom<input class="inp" name="n" required value="${esc(s)}"></label>`,"Renommer");
+    const n=r?.n.trim();if(!n||n===s)return;
+    const deja=ss.find(x=>x!==s&&x.toLowerCase()===n.toLowerCase());
+    if(deja&&!await dialogue(`<h2>Réunir deux secteurs ?</h2>« ${esc(deja)} » existe déjà. Tous les clients de « ${esc(s)} » y seront ajoutés, et « ${esc(s)} » disparaîtra.`,"Réunir"))return;
+    const x=await api("renommer_secteur",{ancien:s,nouveau:n});if(x){if(V.secteur===s)V.secteur=x.info;toast("Secteur renommé : "+x.info);ecranSecteurs()}});
+  $("#dep2").onsubmit=async e=>{e.preventDefault();const n=coches.size;if(!n)return toast("Cochez d'abord au moins un client.",true);
+    const {secteur}=lire(Object.fromEntries(new FormData(e.target)));
+    if(!await dialogue(`<h2>Déplacer ${n} client${n>1?"s":""} vers ${esc(secteur)} ?</h2>${E.clients.filter(c=>coches.has(c.id)).slice(0,8).map(c=>esc(c.nom)).join(", ")}${n>8?` et ${n-8} autres`:""}`,"Déplacer"))return;
+    const x=await api("deplacer",{ids:[...coches],secteur});if(x){toast(`${n} client${n>1?"s déplacés":" déplacé"} vers ${x.info}`);ecranSecteurs()}};
+  listeCoches();
+}
+const visibles=()=>E.clients.filter(c=>(!V.sde||c.secteur===V.sde)&&cherche(c,V.sq));
+function listeCoches(){
+  const n=()=>$("#nbc").textContent=`${coches.size} coché${coches.size>1?"s":""}`;
+  $("#lc").innerHTML=visibles().map(c=>`<label><input type="checkbox" value="${c.id}" ${coches.has(c.id)?"checked":""}><span>${esc(c.nom)}${badge(c)}</span><span class="pill">${esc(c.secteur)}</span></label>`).join("")||'<div class="empty">Aucun client</div>';
+  $$("#lc input").forEach(i=>i.onchange=()=>{i.checked?coches.add(+i.value):coches.delete(+i.value);n()});n();
+}
+
+/* ---------- frais */
+// type : [libellé, texte d'aide du détail]
+const TYPES=[["Calendriers","Nombre (ex : 125)"],["Cartes","Nombre (facultatif)"],["Étrennes aux rouleurs","Nom (ex : Paul)"],["Autre","Précisez"]];
+const decoupe=l=>{const t=TYPES.slice(0,3).find(t=>l===t[0]||l.startsWith(t[0]+" "));return t?[t[0],l.slice(t[0].length).replace(/^[ :]+/,"")]:["Autre",l]};
+const compose=r=>{const d=(r.detail||"").trim();return r.type==="Autre"?d:!d?r.type:r.type+(r.type===TYPES[2][0]?" : ":" ")+d};
+const champsFrais=(t="Calendriers",d="")=>`<select class="inp" name="type" aria-label="Type de frais">${TYPES.map(x=>`<option ${x[0]===t?"selected":""}>${x[0]}</option>`).join("")}</select><input class="inp q" name="detail" aria-label="Détail" style="min-width:120px" ${t==="Autre"?"required":""} placeholder="${TYPES.find(x=>x[0]===t)[1]}" value="${esc(d)}">`;
+document.addEventListener("change",e=>{if(e.target.name!=="type")return;const i=e.target.form.detail;i.placeholder=TYPES.find(x=>x[0]===e.target.value)[1];i.required=e.target.value==="Autre";if(e.target.form.id==="af")i.value="";i.focus()});
+function ecranFrais(){
+  const s=E.saisons.find(s=>s.annee===AN),t=tot(AN),f=frais(AN);
+  main.innerHTML=`<h1>Frais et bénéfice — ${AN}</h1><div class="sub">Achat des calendriers, cartes, parts données aux collègues…</div>
+  <div class="row" style="align-items:start"><div class="card" style="flex:1;min-width:380px"><h2>Frais ${AN}</h2><table>${s.frais.map(x=>`<tr><td>${esc(x.libelle)}</td><td class="num ${x.montant<0?"up":""}">${x.montant<0?"+":"−"}${eur(Math.abs(x.montant))}</td><td class="num"><button class="btn s" data-e="${x.id}">Modifier</button> <button class="btn s r" data-x="${x.id}" aria-label="Supprimer ${esc(x.libelle)}">✕</button></td></tr>`).join("")||'<tr><td class="mut">Aucun frais saisi.</td></tr>'}</table>
+  <form id="af" class="tools" style="margin:14px 0">${champsFrais()}<input class="inp" name="montant" required inputmode="decimal" placeholder="Montant" style="width:100px"><button class="btn y">＋ Ajouter</button></form>
+  <table><tr><td>Total encaissé</td><td class="num">${eur(t)}</td></tr><tr><td>Total des frais</td><td class="num">−${eur(f)}</td></tr><tr class="b"><td>Bénéfice net</td><td class="num" style="font-size:19px">${eur(t-f)}</td></tr></table></div>
+  <div class="card" style="flex:1;min-width:380px"><h2>Toutes les années</h2><table><tr><th>Année</th><th class="num">Clients</th><th class="num">Encaissé</th><th class="num">Frais</th><th class="num">Net</th></tr>${annees().slice().reverse().map(a=>`<tr><td class="b">${a}</td><td class="num">${E.clients.filter(c=>m(c,a)>0).length}</td><td class="num">${eur(tot(a))}</td><td class="num">${eur(frais(a))}</td><td class="num b">${eur(tot(a)-frais(a))}</td></tr>`).join("")}</table></div></div>`;
+  $("#af").onsubmit=async e=>{e.preventDefault();if(await api("frais",(r=>({annee:AN,libelle:compose(r),montant:r.montant}))(Object.fromEntries(new FormData(e.target)))))ecranFrais()};
+  $$("[data-x]").forEach(b=>b.onclick=async()=>{const x=s.frais.find(x=>x.id==b.dataset.x);if(await dialogue(`<h2>Supprimer ce frais ?</h2>${esc(x.libelle)} : ${eur(x.montant)}`,"Supprimer","r")&&await api("supprimer_frais",{id:x.id}))ecranFrais()});
+  $$("[data-e]").forEach(b=>b.onclick=async()=>{const x=s.frais.find(x=>x.id==b.dataset.e);const r=await dialogue(`<h2>Modifier le frais</h2><div class="tools">${champsFrais(...decoupe(x.libelle))}</div><label class="f">Montant dépensé (négatif = argent reçu)<input class="inp" name="montant" required value="${String(x.montant).replace(".",",")}"></label>`,"Enregistrer");if(r&&await api("frais",{id:x.id,libelle:compose(r),montant:r.montant}))ecranFrais()});
+}
+
+/* ---------- outils */
+function outils(){
+  main.innerHTML=`<h1>Imprimer / Exporter</h1><div class="sub">Saison ${AN}. Pour obtenir un PDF, choisissez « Enregistrer au format PDF » comme imprimante.</div><div class="tiles">
+  <div class="card"><h2>📋 Feuille de tournée</h2><p>Les clients par secteur, avec le montant précédent et une case à remplir.</p><select class="inp" id="ps"><option>Tous</option>${secteurs().map(s=>`<option>${esc(s)}</option>`).join("")}</select><button class="btn p" id="p1">Imprimer</button></div>
+  <div class="card"><h2>📊 Bilan de la saison</h2><p>Total, frais, bénéfice, secteurs, comparaison des années et liste des dons.</p><button class="btn p" id="p2">Imprimer</button></div>
+  <div class="card"><h2>📗 Export Excel</h2><p>Toutes les données dans un fichier Excel : comparatif et un onglet par année.</p><button class="btn" id="o1">Exporter…</button></div>
+  <div class="card"><h2>💾 Sauvegarde</h2><p>Copie de sécurité, par exemple sur une clé USB. Une copie est aussi faite chaque jour d'utilisation.</p><button class="btn" id="o2">Sauvegarder…</button></div>
+  <div class="card"><h2>♻️ Restaurer</h2><p>Revenir à une sauvegarde (.db).</p><button class="btn" id="o3">Restaurer…</button></div>
+  <div class="card"><h2>📥 Importer un fichier Excel</h2><p>Reprend l'ancien classeur. Remplace tout ce qui est dans le logiciel.</p><button class="btn" id="o4">Importer…</button></div></div>
+  <p class="mut">Vos données sont sur cet ordinateur : ${esc(E.dossier)}</p>`;
+  $("#p1").onclick=()=>feuille($("#ps").value);$("#p2").onclick=bilan;
+  $("#o1").onclick=async()=>{const r=await api("exporter");if(r?.info)toast("Fichier Excel créé : "+r.info)};
+  $("#o2").onclick=async()=>{const r=await api("sauver");if(r?.info)toast("Sauvegarde faite : "+r.info)};
+  $("#o3").onclick=async()=>{if(!await dialogue("<h2>Restaurer une sauvegarde ?</h2>Les données actuelles seront remplacées par celles de la sauvegarde. Une copie des données actuelles est gardée dans le dossier « Sauvegardes ».","Choisir le fichier"))return;const r=await api("restaurer");if(r?.info){toast("Sauvegarde restaurée");va("accueil")}};
+  $("#o4").onclick=async()=>{if(await dialogue("<h2>Importer un fichier Excel ?</h2>Tout ce qui est dans le logiciel sera remplacé, y compris vos saisies récentes. Une copie est gardée dans le dossier « Sauvegardes ».","Choisir le fichier"))importer()};
+}
+async function importer(){const r=await api("importer");if(!r?.info)return;AN=annees().at(-1);majSaisons();va("accueil");toast(`${r.info.clients} clients repris sur ${r.info.annees} années`);
+  if(r.info.ecarts.length)toast("Attention, le total écrit dans Excel ne correspond pas aux montants en "+r.info.ecarts.join(", "),true)}
+async function nouvelleSaison(){
+  const def=annees().length?annees().at(-1)+1:new Date().getFullYear()+(new Date().getMonth()>7?1:0);
+  const r=await dialogue(`<h2>Nouvelle saison</h2><p class="mut">Vos clients sont gardés, les montants repartent à vide.</p><label class="f">Année des étrennes<input class="inp" name="annee" type="number" min="2000" max="2100" value="${def}" required></label>`,"Créer","y");
+  if(r&&await api("saison",{annee:+r.annee})){AN=+r.annee;majSaisons();va(E.clients.length?"accueil":"saisie")}
+}
+function imprime(h){$("#print").innerHTML=h;setTimeout(()=>window.print(),50)}
+function feuille(sect){
+  const p=prec();
+  imprime(secteurs().filter(s=>sect==="Tous"||s===sect).map(s=>{const l=E.clients.filter(c=>c.actif&&c.secteur===s);return l.length?`<div class="sec"><h1>${esc(s)} — tournée ${AN}</h1><table><tr><th>Client</th><th>Repère / note</th><th class="num">${p??""}</th><th style="width:22%">${AN}</th></tr>${l.map(c=>`<tr><td>${esc(c.nom)}</td><td>${esc([c.adresse,c.note].filter(Boolean).join(" · "))}</td><td class="num">${p&&m(c,p)?eur(m(c,p)):""}</td><td class="num">${c.dons[AN]?.m!=null?eur(c.dons[AN].m):""}</td></tr>`).join("")}</table></div>`:""}).join(""));
+}
+function bilan(){
+  const p=prec(),s=E.saisons.find(s=>s.annee===AN),l=E.clients.filter(c=>m(c,AN)>0);
+  imprime(`<h1>Bilan des étrennes ${AN}</h1><table><tr><td>Total encaissé (${l.length} clients)</td><td class="num">${eur(tot(AN))}</td></tr>${s.frais.map(f=>`<tr><td>${esc(f.libelle)}</td><td class="num">${f.montant<0?"+":"−"}${eur(Math.abs(f.montant))}</td></tr>`).join("")}<tr class="b"><td>Bénéfice net</td><td class="num">${eur(tot(AN)-frais(AN))}</td></tr></table>
+  <h2>Par secteur</h2><table><tr><th>Secteur</th>${p?`<th class="num">${p}</th>`:""}<th class="num">${AN}</th></tr>${secteurs().filter(x=>tot(AN,c=>c.secteur===x)||p&&tot(p,c=>c.secteur===x)).map(x=>`<tr><td>${esc(x)}</td>${p?`<td class="num">${eur(tot(p,c=>c.secteur===x))}</td>`:""}<td class="num">${eur(tot(AN,c=>c.secteur===x))}</td></tr>`).join("")}</table>
+  <h2>Par année</h2><table><tr><th>Année</th><th class="num">Clients</th><th class="num">Encaissé</th><th class="num">Net</th></tr>${annees().map(a=>`<tr><td>${a}</td><td class="num">${E.clients.filter(c=>m(c,a)>0).length}</td><td class="num">${eur(tot(a))}</td><td class="num">${eur(tot(a)-frais(a))}</td></tr>`).join("")}</table>
+  <h2>Dons ${AN}</h2><table><tr><th>Client</th><th>Secteur</th>${p?`<th class="num">${p}</th>`:""}<th class="num">${AN}</th></tr>${l.map(c=>`<tr><td>${esc(c.nom)}</td><td>${esc(c.secteur)}</td>${p?`<td class="num">${m(c,p)?eur(m(c,p)):""}</td>`:""}<td class="num">${eur(m(c,AN))}</td></tr>`).join("")}</table>`);
+}
+
+$$("nav button[data-s]").forEach(b=>b.onclick=async()=>{for(const g of [...enAttente])await g();va(b.dataset.s)});
+$("#an").onchange=async e=>{const a=+e.target.value;for(const g of [...enAttente])await g();AN=a;dessine()};
+$("#nouvelle").onclick=nouvelleSaison;
+async function demarre(){if(await api("etat"))va("accueil");else main.innerHTML='<div class="empty">Les données n\'ont pas pu être lues.</div>'}
+if(location.protocol.startsWith("http")&&location.hash==="#dev")demarre();else if(window.pywebview?.api?.appel)demarre();else window.addEventListener("pywebviewready",demarre);
+</script>
+</body>
+</html>

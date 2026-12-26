@@ -1,0 +1,21 @@
+# Fichiers fabriqués
+.venv/
+__pycache__/
+build/
+dist/
+*.exe
+*.spec
+
+# Jamais en ligne : clients, montants, sauvegardes
+*.db
+*.db-*
+*.xls*
+*.csv
+Sauvegardes/
+tests/prive.json
+
+# Maquettes et anciennes versions, propres à ce PC
+maquette/
+archives/
+.claude/
+.vs/
