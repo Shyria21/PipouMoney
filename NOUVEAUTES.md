@@ -1,3 +1,2 @@
-- 12 designs au choix dans le nouvel écran « Design » : un clic, et c'est appliqué
-- Néon devient le design de base. Pour retrouver l'ancien, choisissez « Classique »
-- Nouveau logo sur fond blanc
+- L'icône du bureau est de nouveau sur fond noir
+- Le logo reste sur fond blanc dans le logiciel
